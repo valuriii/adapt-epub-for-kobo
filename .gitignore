@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+demo-output/
+*.epub
+*.mobi
+*.azw*
+*.ttf
+*.otf
+*.woff*
+.env
+.env.*
+.DS_Store
