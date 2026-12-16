@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 364" width="900" height="364" role="img" aria-labelledby="title">
+<title id="title">Synthetic EPUB title proportions: fixed size versus responsive layout</title>
+<rect width="900" height="364" rx="22" fill="#eef4f1"/>
+<g font-family="system-ui, sans-serif" fill="#203d38">
+<text x="40" y="47" font-size="25" font-weight="700">Chapter header: before and after</text>
+<text x="40" y="74" font-size="15">Synthetic fixture · CSS schematic, not a Kobo screenshot</text>
+<rect x="40" y="100" width="390" height="215" rx="12" fill="#ffffff"/>
+<rect x="470" y="100" width="390" height="215" rx="12" fill="#ffffff"/>
+<text x="64" y="133" font-size="17" font-weight="700">Before · fixed image + no wrap</text>
+<text x="494" y="133" font-size="17" font-weight="700">After · proportional image + wrap</text>
+<rect x="64" y="154" width="342" height="144" rx="6" fill="#f7f8f5"/>
+<rect x="494" y="154" width="342" height="144" rx="6" fill="#f7f8f5"/>
+<rect x="64" y="172" width="176" height="128" rx="5" fill="#dfebe3"/>
+<path d="M76 265L121 220 147 248 175 214 217 265" stroke="#376b5e" stroke-width="5" fill="none"/>
+<circle cx="205" cy="212" r="12" fill="#dcac74"/>
+<rect x="249" y="226" width="157" height="11" rx="5" fill="#526661"/>
+<path d="M406 220v24" stroke="#af624c" stroke-width="2" stroke-dasharray="3 3"/>
+<text x="255" y="264" font-size="13">Title may run out of room</text>
+<rect x="494" y="192" width="85.5" height="62.2" rx="5" fill="#dfebe3"/>
+<path d="M500 237L522 214 534 227 548 211 568 237" stroke="#376b5e" stroke-width="2.5" fill="none"/>
+<circle cx="563" cy="210" r="6" fill="#dcac74"/>
+<rect x="590" y="206" width="221" height="11" rx="5" fill="#526661"/>
+<rect x="590" y="231" width="143" height="11" rx="5" fill="#526661"/>
+<text x="594" y="275" font-size="13">Image 25% · gap 3% · title area 72%</text>
+<text x="40" y="344" font-size="14">The targeted fix preserves the title text and the image file.</text>
+</g>
+</svg>
