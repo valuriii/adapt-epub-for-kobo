@@ -9,7 +9,6 @@ from urllib.parse import urlsplit, urlunsplit, quote
 from zipfile import ZipFile, ZIP_STORED, ZIP_DEFLATED
 from PIL import Image
 from lxml import etree as ET
-import tinycss2 as css
 from kobo_large_image import parse, resolve, spine, OPF, C, XHTML
 
 FORMATS={'JPEG':('image/jpeg',{'.jpg','.jpeg'} ,'.jpg'),'PNG':('image/png',{'.png'},'.png'),'GIF':('image/gif',{'.gif'},'.gif'),'WEBP':('image/webp',{'.webp'},'.webp'),'BMP':('image/bmp',{'.bmp'},'.bmp'),'TIFF':('image/tiff',{'.tif','.tiff'},'.tif')}
@@ -38,13 +37,17 @@ def raster(data):
     return fmt,size
 
 def rules(nodes, context=''):
+    import tinycss2 as css
     for r in nodes:
         if r.type=='qualified-rule': yield context,r
         elif r.type=='at-rule' and r.content is not None and r.lower_at_keyword in {'media','supports','layer','document','container'}:
             yield from rules(css.parse_rule_list(r.content),context+'@'+r.lower_at_keyword+' ')
 
-def decls(r): return css.parse_declaration_list(r.content,skip_comments=False,skip_whitespace=False)
+def decls(r):
+    import tinycss2 as css
+    return css.parse_declaration_list(r.content,skip_comments=False,skip_whitespace=False)
 def font_candidates(source):
+    import tinycss2 as css
     out=[]
     for context,r in rules(css.parse_stylesheet(source)):
         sel=css.serialize(r.prelude).strip()
@@ -64,6 +67,7 @@ def title_candidates(root):
             yield el,kids[0],kids[1]
 
 def scan(z):
+    import tinycss2 as css
     p,root=opf_data(z); report={'raster_issues':[],'font_candidates':[],'inline_font_candidates':[],'chapter_title_candidates':[],'layout_css_candidates':[],'parse_errors':[]}
     for e in root.findall('.//{%s}manifest/{%s}item'%(OPF,OPF)):
         n=resolve(p,e.get('href','')); mime=e.get('media-type','')
@@ -137,6 +141,7 @@ def rename_raster(data,opf,old):
     data[new]=data.pop(old);return new
 
 def unlock(source):
+    import tinycss2 as css
     nodes=css.parse_stylesheet(source); count=0
     for r in nodes:
         if r.type!='qualified-rule' or css.serialize(r.prelude).strip() not in {'html','body','p','body p'}:continue
@@ -181,7 +186,14 @@ def main():
         s=sub.add_parser(cmd);s.add_argument('input');s.add_argument('output');s.add_argument('--image',action='append',default=[]);s.add_argument('--font-css',action='append',default=[]);s.add_argument('--title-page',action='append',default=[])
     a=ap.parse_args()
     with ZipFile(a.input) as z:
-        if a.cmd=='scan': print(json.dumps(scan(z),ensure_ascii=False,indent=2));return
+        if a.cmd=='scan':
+            try:
+                report=scan(z)
+                report['status']='BLOCKED' if report['raster_issues'] or report['parse_errors'] else 'PASS'
+            except Exception as exc:
+                report={'status':'BLOCKED','error':f'{type(exc).__name__}: {exc}'}
+            print(json.dumps(report,ensure_ascii=False,indent=2))
+            return 0 if report['status']=='PASS' else 1
         if not(a.image or a.font_css or a.title_page):raise ValueError('Explicit reviewed targets required')
         data,info=transform(z,a.image,a.font_css,a.title_page)
         if a.cmd=='fix':
@@ -193,4 +205,4 @@ def main():
             with ZipFile(a.output) as out:
                 if out.testzip() or set(out.namelist())!=set(data) or any(out.read(n)!=b for n,b in data.items()):raise ValueError('Output differs from expected scoped transformation')
         print(json.dumps(info,ensure_ascii=False,indent=2))
-if __name__=='__main__':main()
+if __name__=='__main__':raise SystemExit(main())
