@@ -1,15 +1,23 @@
 ---
 name: adapt-epub-for-kobo
-description: 将无 DRM 的精排 EPUB 适配 Kobo KEPUB，保留正文、字体、目录和特殊版式，修复并校验封面、全页插图及章首图文比例。 Adapt
+description: 将无 DRM 的精排 EPUB 适配 Kobo KEPUB，保留正文、字体、目录和特殊版式，修复并校验封面、全页插图及章首图文比例，强制执行图片编码与统一交付门禁。 Adapt
   DRM-free EPUBs for Kobo and verify KEPUB layout, navigation, images, and text preservation.
 metadata:
-  version: 2.1.0
+  version: 2.2.0
 license: PolyForm-Noncommercial-1.0.0
 ---
 
-# EPUB 精排转 Kobo v2.1
+# EPUB 精排转 Kobo v2.2
 
 只在副本上工作，不覆盖原书。只有确实需要修复的文件或资源才改动。保留正文、目录结构、定位锚点、作者有意安排的大小和留白、字体、原图以及特殊版式。没有明确故障时，不全书替换图像规则，不统一裁图或压缩。只处理用户有权转换且未受 DRM 保护的文件；不联网获取缺失的书籍资源。
+
+## v2.2 强制工作流程：不通过不交付
+
+先运行 `python scripts/kobo_release_gate.py preflight`，依赖和必需脚本均须通过。独立图片扫描仅需 Pillow，可以在其他依赖缺失时用于诊断，但不能解除交付阻断。原始输入及所有最终候选均须运行 `python scripts/kobo_image_format_gate.py scan INPUT`；要求退出码 0、JSON status 为 PASS、报告 SHA-256 与候选实际一致。输入有错时保留原书并修复工作候选，不能把原始文件标为通过。扫描覆盖申报、已知扩展名、真实位图签名及未引用的图片；逐图完全解码，包括多帧。
+
+若实际编码、后缀和 OPF MIME 存在明确且唯一的位图错配，可运行 `python scripts/kobo_image_format_gate.py fix INPUT WORKING.epub`。该命令更正声明、必要时重命名并同步静态引用，保留图片字节、manifest ID 和封面元数据指向。未声明、损坏、未知格式、重名碰撞、残留引用和歧义必须人工安全处理；禁止强行转换或重新压缩掩盖错配。修复后独立复扫并核对 SHA-256。SVG 单独检查。
+
+所有检查失败、无法执行、报告缺失、视觉证据未完成或哈希不一致必须阻止最终文件交付。即使用户选择旧版布局规则，也不得跳过 v2.2 门禁；不能以“待验收版”绕过。最终交付只通过下述 release 命令。
 
 ## 先审计，再分类
 
@@ -33,12 +41,28 @@ license: PolyForm-Noncommercial-1.0.0
 
 ## 转成 KEPUB
 
-先备份，依实际问题选择处理顺序，用可验证的 KEPUB 转换工具（例如独立安装的 Kepubify）生成 Kobo 定位标记与导航。不把 EPUB 改扩展名当作转换，不重复注入已有定位标记。只有确实生成了 KEPUB 才使用 `.kepub.epub`。若转换工具不可用，只交付已确认能生成的产物和检查结果，不虚报 KEPUB。
+先备份，依实际问题选择处理顺序，用可验证的 KEPUB 转换工具（例如独立安装的 Kepubify）生成 Kobo 定位标记与导航。不把 EPUB 改扩展名当作转换，不重复注入已有定位标记。只有确实生成了 KEPUB 才使用 `.kepub.epub`。若转换工具不可用，只报告检查结果和阻塞原因，不虚报或交付 KEPUB 成品。
 
 ## 最终交付门禁
 
-1. 成品复扫封面、语言、真实编码和 MIME、解码风险。对原书与成品按阅读顺序比较正文、目录、锚点、资源与变更范围；预期改动的图片及路径显式记录，不把视觉模拟或静态通过当作实机复测。可用时运行 EPUBCheck，未运行不宣称通过。
+1. 成品必须通过独立图片格式扫描和旧字体/图片扫描（退出码为 0，状态 PASS），并复扫封面、语言、真实编码和 MIME、解码风险。对原书与成品按阅读顺序比较正文、目录、锚点、资源与变更范围；预期改动的图片及路径显式记录，不把视觉模拟或静态通过当作实机复测。可用时运行 EPUBCheck，未运行不宣称通过。
 2. 解码门禁 `kobo_decode_gate.py scan FINAL` 返回 `PASS`，并单独检查开头封面、前部及全书风险页。
 3. 有效内容门禁：`kobo_content_gate.py inventory FINAL` 生成绑定成品哈希的整部 spine 清单。逐页核对候选与有效比例，按命令实际输出填写 decision / evidence，然后 `kobo_content_gate.py gate FINAL REVIEW.json`。未核对保持待审；若发现视口内内容过小、裁切不当或有分页残片，不得标合格。
 4. 章首门禁：`kobo_title_proportion.py inventory FINAL`，每页填写 `none`（已人工核查无小图组）或 `reviewed`，以及 evidence；发现的小图组按实际的 DOM 分类。逐组记录 index、selector、decision（`visual_pass` 或有理由的 `intentional_proportion`）、evidence 及 measurements。每条实测包含 viewport、font_family、font_size、row、image、height、title、title_height、gap、natural 与 fit。至少九组且各覆盖至少三种视口、字体及字号；实际检查不重叠、不裁切、不挤出正文，宽高比误差不超过 2%。`kobo_title_proportion.py gate FINAL REVIEW.json`。固定阈值只辅助判断，不替代视觉和实机分页。不得编造测量。
 5. 布局预览限本地材料，禁止脚本、外部网络请求，避免把外链或可执行内容带入测试环境。浏览器只能核查近似布局；无 Kobo 实机验证时明确写「未实机复测」。最终文件有任何变更，重新生成绑定哈希的验收记录，未解决项标明路径和原因。
+
+
+## 统一发布命令（v2.2）
+
+先完成原书的资源、目录、锚点、结构、文字和实际视觉核查，再填写连续 spine 与章首审核记录。对于经过真实 KEPUB 转码的候选，不要伪造、自动填充视觉证据或使用旧报告。命令示例：
+
+```sh
+python scripts/kobo_release_gate.py preflight
+python scripts/kobo_image_format_gate.py scan candidate.epub
+python scripts/kobo_content_gate.py inventory candidate.epub > content_review.json
+python scripts/kobo_title_proportion.py inventory candidate.epub > title_review.json
+# 人工完成对实际候选的完整审核与实测，再运行：
+python scripts/kobo_release_gate.py release candidate.epub --source input.epub --content-ledger content_review.json --title-ledger title_review.json --output final.kepub.epub
+```
+
+release 重新运行独立图片格式、依赖、字体图片、高清解码、结构、封面、语言、有效内容及章首门禁，比较源文件与候选阅读文字和页数，检查退出码、状态、错误字段和哈希；任一失败不创建最终文件。成功只复制相同候选字节，不覆盖已有文件。机器门禁不能代替独立内容与视觉验收，也不能证明 Kobo 实机验证。未通过时列出原因、路径及下一步，不上传或提供可导入的成品；只有用户明确要求故障复现诊断材料时才可提供并标明不是成品。
