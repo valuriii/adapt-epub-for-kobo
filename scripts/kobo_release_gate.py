@@ -26,6 +26,8 @@ def preflight():
         except Exception as exc:errors.append(f'{name}: {type(exc).__name__}: {exc}')
     for script,_ in REQUIRED.values():
         if not (HERE/script).is_file():errors.append('Missing validator: '+script)
+    for script in ('kobo_embedded_css.py','kobo_repair_workflow.py'):
+        if not (HERE/script).is_file():errors.append('Missing repair workflow: '+script)
     return {'status':'BLOCKED' if errors else 'PASS','errors':errors,'python':sys.executable}
 def invoke(script,args,expected):
     """Require both successful process execution and exact, well-formed evidence."""

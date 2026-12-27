@@ -4,6 +4,8 @@ Run after MIME/path repair and again after KEPUB conversion. Thresholds are
 conservative policy, not measured firmware limits. No device-rendering claims.
 """
 import argparse
+import os
+import tempfile
 import io
 import json
 import posixpath
@@ -140,7 +142,7 @@ def inspect(src):
             report['status']='BLOCKED'
     return report
 
-def repair(src,dst):
+def _repair_rasters(src,dst):
     src,dst=Path(src),Path(dst)
     if src.resolve()==dst.resolve() or dst.exists(): raise ValueError('Refusing to overwrite input/existing output')
     before=inspect(src)
@@ -178,6 +180,43 @@ def repair(src,dst):
     except Exception:
         if created and dst.exists(): dst.unlink()
         raise
+
+
+def repair(src,dst):
+    """Repair extractable CSS data URLs before applying unchanged decode policy."""
+    src,dst=Path(src),Path(dst)
+    if src.resolve()==dst.resolve() or dst.exists():
+        raise ValueError('Refusing to overwrite input/existing output')
+    before=inspect(src)
+    needs_css=any(w.startswith('Embedded data image requires manual review: ') and
+                  w.lower().endswith('.css') for w in before['warnings'])
+    if not needs_css:
+        return _repair_rasters(src,dst)
+    from kobo_embedded_css import externalize
+    from kobo_image_format_gate import sha_file
+    src_hash=sha_file(src)
+    dst.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.kobo-decode-',dir=dst.parent) as d:
+        ext=Path(d)/'extracted.epub'
+        e=externalize(src,ext)
+        if e['status']!='PASS':
+            return {'status':'BLOCKED','before':before,'output':None,'embedded_css':e,
+                    'reason':'CSS extraction failed; review exact errors'}
+        temp=Path(d)/'decode-repaired.epub'
+        r=_repair_rasters(ext,temp)
+        if r['status']!='PASS':
+            return {'status':'BLOCKED','before':before,'output':None,'embedded_css':e,
+                    'remaining':r,'reason':'Other decode risks still need repair'}
+        if sha_file(src)!=src_hash or inspect(temp)['status']!='PASS':
+            raise ValueError('Source changed or final decode re-scan failed')
+        os.link(temp,dst)
+        with ZipFile(src) as a,ZipFile(dst) as b:
+            changed=sorted(n for n in a.namelist() if a.read(n)!=b.read(n))
+            added=sorted(set(b.namelist())-set(a.namelist()))
+        e.pop('output',None) # intermediate temporary output has been cleaned
+        r.update(before=before,after=inspect(dst),output=str(dst),
+                 embedded_css=e,changed_files=changed,added_files=added)
+        return r
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
