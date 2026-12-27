@@ -3,11 +3,11 @@ name: adapt-epub-for-kobo
 description: 将无 DRM 的精排 EPUB 适配 Kobo KEPUB，保留正文、字体、目录和特殊版式，修复并校验封面、全页插图及章首图文比例，强制执行图片编码与统一交付门禁。 Adapt
   DRM-free EPUBs for Kobo and verify KEPUB layout, navigation, images, and text preservation.
 metadata:
-  version: 2.2.0
+  version: 2.2.3
 license: PolyForm-Noncommercial-1.0.0
 ---
 
-# EPUB 精排转 Kobo v2.2
+# EPUB 精排转 Kobo v2.2.3
 
 只在副本上工作，不覆盖原书。只有确实需要修复的文件或资源才改动。保留正文、目录结构、定位锚点、作者有意安排的大小和留白、字体、原图以及特殊版式。没有明确故障时，不全书替换图像规则，不统一裁图或压缩。只处理用户有权转换且未受 DRM 保护的文件；不联网获取缺失的书籍资源。
 
@@ -17,7 +17,19 @@ license: PolyForm-Noncommercial-1.0.0
 
 若实际编码、后缀和 OPF MIME 存在明确且唯一的位图错配，可运行 `python scripts/kobo_image_format_gate.py fix INPUT WORKING.epub`。该命令更正声明、必要时重命名并同步静态引用，保留图片字节、manifest ID 和封面元数据指向。未声明、损坏、未知格式、重名碰撞、残留引用和歧义必须人工安全处理；禁止强行转换或重新压缩掩盖错配。修复后独立复扫并核对 SHA-256。SVG 单独检查。
 
-所有检查失败、无法执行、报告缺失、视觉证据未完成或哈希不一致必须阻止最终文件交付。即使用户选择旧版布局规则，也不得跳过 v2.2 门禁；不能以“待验收版”绕过。最终交付只通过下述 release 命令。
+所有检查失败、无法执行、报告缺失、视觉证据未完成或哈希不一致必须阻止最终文件交付，但不妨碍继续可行的诊断、修复和其他书籍的处理。即使用户选择旧版布局规则，也不得跳过 v2.2 门禁；不能以“待验收版”绕过。最终交付只通过下述 release 命令。
+
+## v2.2.3 自动准备与持续修复
+
+先从本 Skill 目录定位完整 scripts/；如缺少，恢复完整发布 ZIP，校验 references/runtime-manifest-v2.2.3.json 中的 SHA-256，再运行预检。无需任何特定账号、私有资料库或插件。
+
+```sh
+python scripts/kobo_repair_workflow.py book1.epub book2.epub --work-dir work-candidates
+```
+
+每本书独立处理，针对明确的图片编码错配、可安全提取的 CSS 位图 data URI、封面导航及中文语言标识执行修复和复扫。CSS 提取仅限可严格解析的 UTF-8 样式表、真实编码与 MIME 一致且完整解码的 JPEG/PNG/GIF base64 URL；保持位图字节，更新 OPF 声明和相对引用。损坏、歧义、内联 XHTML 或不支持的格式仍需针对性处理。原书不覆盖。
+
+READY_FOR_LAYOUT_REVIEW 只是完成准备，必须继续全书布局分类、视觉核查、KEPUB 转换和最终门禁。REPAIR_REQUIRED 是下一步修复清单，不是自动结束任务的理由；逐项定位、修复、复扫，处理其余独立输入。仅当可行的修复已用尽、确实需要用户介入时报告阻塞；不得降低交付标准、伪造审核记录或将工作候选标为成品。
 
 ## 先审计，再分类
 
@@ -65,4 +77,4 @@ python scripts/kobo_title_proportion.py inventory candidate.epub > title_review.
 python scripts/kobo_release_gate.py release candidate.epub --source input.epub --content-ledger content_review.json --title-ledger title_review.json --output final.kepub.epub
 ```
 
-release 重新运行独立图片格式、依赖、字体图片、高清解码、结构、封面、语言、有效内容及章首门禁，比较源文件与候选阅读文字和页数，检查退出码、状态、错误字段和哈希；任一失败不创建最终文件。成功只复制相同候选字节，不覆盖已有文件。机器门禁不能代替独立内容与视觉验收，也不能证明 Kobo 实机验证。未通过时列出原因、路径及下一步，不上传或提供可导入的成品；只有用户明确要求故障复现诊断材料时才可提供并标明不是成品。
+release 重新运行独立图片格式、依赖、字体图片、高清解码、结构、封面、语言、有效内容及章首门禁，比较源文件与候选阅读文字和页数，检查退出码、状态、错误字段和哈希；任一失败不创建最终文件。成功只复制相同候选字节，不覆盖已有文件。机器门禁不能代替独立内容与视觉验收，也不能证明 Kobo 实机验证。未通过时先按原因、路径和下一步继续可行的修复与复验，不上传或提供可导入的成品；只有用户明确要求故障复现诊断材料时才可提供并标明不是成品。
