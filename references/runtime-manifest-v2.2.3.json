@@ -1,0 +1,27 @@
+{
+  "version": "2.2.3",
+  "hash_algorithm": "sha256",
+  "scripts": {
+    "audit_epub.py": "3b48d0606331ca71adc630a2182d1d2d1be00aa735d01ddc5e0a091a6e777508",
+    "epub_toolkit.py": "905f3fc2dc5968ca031ca3fa26898eec32b70f93f8ce5a16ed9a7beefc83a2c6",
+    "kobo_art_content.py": "60cfaff0e6109cfe2cb096ae5455a1293ac3149ef08054b747befc037ccecce2",
+    "kobo_chinese_language.py": "5d9bcaeecfec50a7f5444f23a317d956c23df06fa332620b54fae6768ef0fe47",
+    "kobo_content_gate.py": "ea962e7bd7ea54b9b762d5bac2b3fe289c1b7e104dfb0b56efaa6a17fe5d4618",
+    "kobo_cover_page.py": "6803ec0bb6682a46fd762be0d1d55b6677b19a9d3faa05685492fa7fd8748693",
+    "kobo_decode_gate.py": "cf2365b003d465b7d42b6af8378b91fade6e51dcd99dfac73b0c94236a240197",
+    "kobo_embedded_css.py": "ec6d335bccf8fe3beac016cc88a25219e47e4eac1aeaa9f11b47ce418293fd46",
+    "kobo_font_image_integrity.py": "d7e340216371bde816d40c9b8815e367c2ea8567b75b314fe4f7ec1b276ce113",
+    "kobo_image_aspect.py": "37159e0399e8c06791efc606deaee1b1e4c7f5bc72221668c3f7c5dcb6c0f9c9",
+    "kobo_image_format_gate.py": "998e8bc5d2501a702ee13fbb1a4508fe22c83ac13c27c9405bffa15065b52a47",
+    "kobo_insert_page.py": "68f71d11a979d5bfcfeb6fe72112653f6d9b8ab01c1aafbbaab6751288b7a924",
+    "kobo_large_image.py": "3d91b1e7bac052f0666a4ae841f40b610565db6d0590d48e8ddec95661620459",
+    "kobo_nonfront_art.py": "c66fdecf3676edfb730860b3205b7d96906fc99d7f7511e4d5340be7249d3d9c",
+    "kobo_page_preview.py": "176c6c117a9ff0932202dbf00293f8706fa804b6daee0aa16c2412cd1913a111",
+    "kobo_release_gate.py": "b242424fe015c3e28e3ca089377a8e4e5be8fc49c92182870af72d3124e37ecd",
+    "kobo_repair_workflow.py": "8e1e640e4e4ea892ed00be7cebd5bd46a4cc8c2850cf564e1d534c136299be96",
+    "kobo_svg_art.py": "e64b522f08b1f0100aeaa643f5a9d6296b022c66513475fc6392b22f61037a6a",
+    "kobo_title_proportion.py": "db4c71183350c003ba4266569595e6b7fb3e787bee305971616b5a8777e24985",
+    "kobo_vertical_audit.py": "ed12c22eb9d349bd3de05c22f71baac43ad31af514c6f21fde405c8a84b6ea4c",
+    "requirements.txt": "f83224fbc01427422854577ef6608f54d662f15f615afa3d62ffc803bfa76d89"
+  }
+}
